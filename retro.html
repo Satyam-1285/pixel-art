@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Pixel Art Maker</title>
+    <!-- Google Font for Retro Aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --text-color: #f8fafc;
+            --accent-color: #8b5cf6;
+            --border-color: #334155;
+            --grid-line: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            background-color: var(--panel-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.2rem;
+            color: var(--accent-color);
+            margin-bottom: 1.5rem;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.3);
+            line-height: 1.5;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        input[type="color"]::-webkit-color-swatch {
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        button {
+            background-color: var(--border-color);
+            color: var(--text-color);
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background-color: #475569;
+        }
+
+        button.active {
+            background-color: var(--accent-color);
+            box-shadow: 0 0 10px var(--accent-color);
+        }
+
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            background-color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin: 0 auto;
+            width: fit-content;
+        }
+
+        #pixelCanvas {
+            display: grid;
+            border: 1px solid var(--grid-line);
+            background-color: #ffffff;
+            cursor: crosshair;
+            /* Width and Height set by JS */
+        }
+
+        .pixel {
+            width: 100%;
+            height: 100%;
+            border-right: 1px solid #f0f0f0;
+            border-bottom: 1px solid #f0f0f0;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>Pixel Art Maker</h1>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="colorPicker">Color:</label>
+                <input type="color" id="colorPicker" value="#8b5cf6">
+            </div>
+            
+            <div class="control-group">
+                <label for="sizePicker">Size: <span id="sizeValue">16x16</span></label>
+                <input type="range" id="sizePicker" min="8" max="50" value="16">
+            </div>
+
+            <div class="button-group">
+                <button id="modeBtn" class="active">Draw</button>
+                <button id="eraseBtn">Erase</button>
+                <button id="clearBtn">Clear</button>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <div id="pixelCanvas"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('pixelCanvas');
+        const colorPicker = document.getElementById('colorPicker');
+        const sizePicker = document.getElementById('sizePicker');
+        const sizeValue = document.getElementById('sizeValue');
+        const clearBtn = document.getElementById('clearBtn');
+        const modeBtn = document.getElementById('modeBtn');
+        const eraseBtn = document.getElementById('eraseBtn');
+
+        let isDrawing = false;
+        let currentMode = 'draw';
+
+        function createGrid(size) {
+            canvas.innerHTML = '';
+            
+            // Set fixed display size
+            const sideLength = 400; 
+            canvas.style.width = `${sideLength}px`;
+            canvas.style.height = `${sideLength}px`;
+            
+            canvas.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            canvas.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+
+            for (let i = 0; i < size * size; i++) {
+                const pixel = document.createElement('div');
+                pixel.classList.add('pixel');
+                
+                pixel.addEventListener('mousedown', (e) => {
+                    isDrawing = true;
+                    applyColor(e);
+                });
+                pixel.addEventListener('mouseover', (e) => {
+                    if (isDrawing) applyColor(e);
+                });
+                
+                canvas.appendChild(pixel);
+            }
+        }
+
+        function applyColor(e) {
+            if (currentMode === 'draw') {
+                e.target.style.backgroundColor = colorPicker.value;
+            } else {
+                e.target.style.backgroundColor = 'transparent';
+            }
+        }
+
+        window.addEventListener('mouseup', () => isDrawing = false);
+
+        sizePicker.addEventListener('input', (e) => {
+            sizeValue.innerText = `${e.target.value}x${e.target.value}`;
+            createGrid(e.target.value);
+        });
+
+        clearBtn.addEventListener('click', () => createGrid(sizePicker.value));
+
+        modeBtn.addEventListener('click', () => {
+            currentMode = 'draw';
+            modeBtn.classList.add('active');
+            eraseBtn.classList.remove('active');
+        });
+
+        eraseBtn.addEventListener('click', () => {
+            currentMode = 'erase';
+            eraseBtn.classList.add('active');
+            modeBtn.classList.remove('active');
+        });
+
+        // Initialize default grid
+        createGrid(16);
+    </script>
+</body>
+</html>
